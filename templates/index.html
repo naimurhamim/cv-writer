@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CV Writer · Full editor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">📝</span>
+      <div>
+        <h1>CV Writer</h1>
+        <p>Edit every section of your CV · exports identical-looking DOCX + PDF</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btnSave" class="btn">💾 Save</button>
+      <button id="btnExport" class="btn primary">⬇️ Export…</button>
+      <button id="btnReset" class="btn ghost" title="Discard local edits and reload defaults">↺ Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ========== HEADER ========== -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Header</h2>
+      </div>
+      <div class="form-grid">
+        <label class="col-2">
+          <span>Full Name</span>
+          <input id="hName" type="text" placeholder="MD NAIMUR RASHID" />
+        </label>
+        <label class="col-3">
+          <span>Tagline</span>
+          <input id="hTagline" type="text" placeholder="IoT & Robotics Engineering | …" />
+        </label>
+      </div>
+      <div class="contact-section">
+        <div class="row-head">
+          <strong>Contact / header items</strong>
+          <button id="addContact" class="btn small">+ Add item</button>
+        </div>
+        <p class="hint">Items appear separated by <code>&nbsp;|&nbsp;</code>. Pick "Hyperlink" style for blue underlined items like LinkedIn / Portfolio.</p>
+        <div id="contactList" class="contact-rows"></div>
+      </div>
+    </section>
+
+    <!-- ========== SECTIONS ========== -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Sections</h2>
+        <div class="add-section">
+          <select id="newSectionType">
+            <option value="text">Paragraph (Summary-like)</option>
+            <option value="skills">Skills (Label: content)</option>
+            <option value="entries">Entries with bullets (Projects-like)</option>
+            <option value="bullet_list">Bullet list with verify links (Certs)</option>
+            <option value="education">Education-style two-line entries</option>
+            <option value="inline_list">Inline list (Languages-like)</option>
+            <option value="reference">Reference</option>
+          </select>
+          <button id="addSection" class="btn small">+ Add Section</button>
+        </div>
+      </div>
+      <div id="sectionsList"></div>
+    </section>
+
+    <!-- ========== CV2 images (Classic only) ========== -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>CV2 images</h2>
+        <span class="hint inline">Used only by the classic CV. CV1 ignores images.</span>
+      </div>
+      <div class="image-rows">
+        <div class="image-row">
+          <div class="image-info">
+            <strong>Profile photo</strong>
+            <p class="hint">Shown next to your name on CV2.</p>
+            <div class="image-preview" id="profilePreview">
+              <span class="empty">No photo uploaded</span>
+            </div>
+          </div>
+          <div class="image-actions">
+            <input type="file" id="profileFile" accept=".png,.jpg,.jpeg,.bmp,.gif,.webp" hidden />
+            <button class="btn small" data-upload="profile">📤 Upload photo</button>
+            <button class="btn small ghost" data-remove="profile">Remove</button>
+          </div>
+        </div>
+        <div class="image-row">
+          <div class="image-info">
+            <strong>Signature</strong>
+            <p class="hint">Shown at the end of CV2, above your typed name.</p>
+            <div class="image-preview" id="signaturePreview">
+              <span class="empty">No signature uploaded</span>
+            </div>
+          </div>
+          <div class="image-actions">
+            <input type="file" id="signatureFile" accept=".png,.jpg,.jpeg,.bmp,.gif,.webp" hidden />
+            <button class="btn small" data-upload="signature">📤 Upload signature</button>
+            <button class="btn small ghost" data-remove="signature">Remove</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exportResult" class="panel result hidden">
+      <div class="panel-head"><h2>Latest export</h2></div>
+      <div id="exportLinks"></div>
+    </section>
+
+    <footer class="credit">
+      <span>Built with care by</span>
+      <strong>MD Naimur Rashid</strong>
+      <span class="dot">·</span>
+      <a href="https://www.linkedin.com/in/md-naimur-rashid" target="_blank" rel="noreferrer">LinkedIn</a>
+      <span class="dot">·</span>
+      <a href="https://naimurhamim.github.io/portfolio-of-naimur/" target="_blank" rel="noreferrer">Portfolio</a>
+      <span class="dot">·</span>
+      <button id="btnQuit" class="link-btn" title="Stop the local server">Quit app</button>
+    </footer>
+  </main>
+
+  <!-- Export modal -->
+  <div id="exportModal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Export CV</h2>
+        <button id="exportClose" class="iconbtn" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="block">
+          <span>Filename (without extension)</span>
+          <input id="expFilename" type="text" />
+        </label>
+        <label class="block">
+          <span>Save in folder</span>
+          <input id="expFolder" type="text" placeholder="C:\Users\...\Documents" />
+        </label>
+        <p class="hint">Leave folder empty to use the default <code>output/</code> folder. Existing files with the same name will be overwritten.</p>
+        <div class="cb-group">
+          <strong class="cb-title">Generate</strong>
+          <label class="cb"><input id="expCv1" type="checkbox" checked /> <span>CV1 — modern layout</span></label>
+          <label class="cb"><input id="expCv2" type="checkbox" /> <span>CV2 — classic layout (with photo &amp; signature)</span></label>
+        </div>
+        <div class="cb-group">
+          <strong class="cb-title">Format</strong>
+          <label class="cb"><input id="expDocx" type="checkbox" checked /> <span>DOCX</span></label>
+          <label class="cb"><input id="expPdf"  type="checkbox" checked /> <span>PDF</span></label>
+        </div>
+        <p class="hint">Generating both CVs will suffix filenames <code>_cv1</code> and <code>_cv2</code>.</p>
+      </div>
+      <div class="modal-foot">
+        <button id="exportCancel" class="btn ghost">Cancel</button>
+        <button id="exportConfirm" class="btn primary">⬇️ Export</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ============ TEMPLATES ============ -->
+
+  <template id="contactTpl">
+    <div class="contact-row">
+      <input class="f-text" type="text" placeholder="Display text" />
+      <input class="f-link" type="text" placeholder="Optional URL" />
+      <select class="f-style">
+        <option value="">Plain</option>
+        <option value="hyperlink">Hyperlink (blue)</option>
+      </select>
+      <div class="row-tools">
+        <button class="iconbtn move-up" title="Up">▲</button>
+        <button class="iconbtn move-down" title="Down">▼</button>
+        <button class="iconbtn danger remove" title="Remove">✕</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="sectionWrapTpl">
+    <article class="card section-card">
+      <header class="card-head">
+        <span class="drag" title="Drag handle">⋮⋮</span>
+        <span class="section-type"></span>
+        <strong class="card-title">Section</strong>
+        <div class="card-tools">
+          <button class="iconbtn move-up" title="Move up">▲</button>
+          <button class="iconbtn move-down" title="Move down">▼</button>
+          <button class="iconbtn collapse" title="Collapse">▾</button>
+          <button class="iconbtn danger remove" title="Remove section">✕</button>
+        </div>
+      </header>
+      <div class="section-body"></div>
+    </article>
+  </template>
+
+  <template id="textTpl">
+    <div class="form-grid">
+      <label class="col-3">
+        <span>Heading</span>
+        <input class="f-title" type="text" placeholder="SUMMARY" />
+      </label>
+      <label class="col-3">
+        <span>Body</span>
+        <textarea class="f-body" rows="5"></textarea>
+      </label>
+    </div>
+  </template>
+
+  <template id="skillsTpl">
+    <div class="form-grid">
+      <label class="col-3">
+        <span>Heading</span>
+        <input class="f-title" type="text" placeholder="TECHNICAL SKILLS" />
+      </label>
+    </div>
+    <div class="row-head sub">
+      <strong>Rows</strong>
+      <button class="add-row btn small">+ Add Row</button>
+    </div>
+    <div class="rows-list"></div>
+  </template>
+
+  <template id="skillRowTpl">
+    <div class="grid-row two">
+      <input class="f-label" type="text" placeholder="Languages" />
+      <input class="f-content" type="text" placeholder="Python, C, C++…" />
+      <div class="row-tools">
+        <button class="iconbtn move-up" title="Up">▲</button>
+        <button class="iconbtn move-down" title="Down">▼</button>
+        <button class="iconbtn danger remove" title="Remove">✕</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="entriesTpl">
+    <div class="form-grid">
+      <label class="col-3">
+        <span>Heading</span>
+        <input class="f-title" type="text" placeholder="PROJECTS" />
+      </label>
+    </div>
+    <div class="row-head sub">
+      <strong>Entries</strong>
+      <button class="add-row btn small">+ Add Entry</button>
+    </div>
+    <div class="rows-list"></div>
+    <div class="trailing-line">
+      <strong>Trailing line (optional)</strong>
+      <div class="grid-row two">
+        <input class="f-trailing-label" type="text" placeholder="Other" />
+        <textarea class="f-trailing-items" rows="2" placeholder="One item per line"></textarea>
+      </div>
+    </div>
+  </template>
+
+  <template id="entryTpl">
+    <div class="entry-card">
+      <header class="entry-head">
+        <strong class="entry-title">Entry</strong>
+        <div class="row-tools">
+          <button class="iconbtn move-up" title="Up">▲</button>
+          <button class="iconbtn move-down" title="Down">▼</button>
+          <button class="iconbtn danger remove" title="Remove">✕</button>
+        </div>
+      </header>
+      <div class="form-grid">
+        <label class="col-2"><span>Title</span>
+          <input class="f-name" type="text" /></label>
+        <label><span>Right side (duration)</span>
+          <input class="f-duration" type="text" placeholder="April 2025 – April 2026" /></label>
+        <label class="col-2"><span>Subtitle (institution)</span>
+          <input class="f-sub" type="text" /></label>
+        <label><span>Link label</span>
+          <input class="f-link-label" type="text" placeholder="github / demo / project" /></label>
+        <label class="col-3"><span>Link (URL)</span>
+          <input class="f-link" type="text" placeholder="https://github.com/..." /></label>
+        <label class="col-3"><span>Bullets (one per line, blank = none)</span>
+          <textarea class="f-bullets" rows="4"></textarea></label>
+      </div>
+    </div>
+  </template>
+
+  <template id="bulletListTpl">
+    <div class="form-grid">
+      <label class="col-3">
+        <span>Heading</span>
+        <input class="f-title" type="text" placeholder="CERTIFICATIONS" />
+      </label>
+    </div>
+    <div class="row-head sub">
+      <strong>Items</strong>
+      <button class="add-row btn small">+ Add Item</button>
+    </div>
+    <div class="rows-list"></div>
+  </template>
+
+  <template id="bulletItemTpl">
+    <div class="entry-card small-card">
+      <header class="entry-head">
+        <strong class="entry-title">Item</strong>
+        <div class="row-tools">
+          <button class="iconbtn move-up" title="Up">▲</button>
+          <button class="iconbtn move-down" title="Down">▼</button>
+          <button class="iconbtn danger remove" title="Remove">✕</button>
+        </div>
+      </header>
+      <div class="form-grid">
+        <label class="col-2"><span>Title</span>
+          <input class="f-bi-title" type="text" /></label>
+        <label><span>Meta (issuer, date)</span>
+          <input class="f-meta" type="text" /></label>
+        <label class="col-3"><span>Verify link (optional)</span>
+          <input class="f-link" type="text" /></label>
+      </div>
+    </div>
+  </template>
+
+  <template id="educationTpl">
+    <div class="form-grid">
+      <label class="col-3">
+        <span>Heading</span>
+        <input class="f-title" type="text" placeholder="EDUCATION" />
+      </label>
+    </div>
+    <div class="row-head sub">
+      <strong>Entries</strong>
+      <button class="add-row btn small">+ Add Entry</button>
+    </div>
+    <div class="rows-list"></div>
+  </template>
+
+  <template id="eduEntryTpl">
+    <div class="entry-card">
+      <header class="entry-head">
+        <strong class="entry-title">Entry</strong>
+        <div class="row-tools">
+          <button class="iconbtn move-up" title="Up">▲</button>
+          <button class="iconbtn move-down" title="Down">▼</button>
+          <button class="iconbtn danger remove" title="Remove">✕</button>
+        </div>
+      </header>
+      <div class="form-grid">
+        <label class="col-2"><span>Title</span>
+          <input class="f-name" type="text" /></label>
+        <label><span>Right side (e.g. year)</span>
+          <input class="f-right" type="text" /></label>
+        <label class="col-2"><span>Subtitle</span>
+          <input class="f-sub" type="text" /></label>
+        <label><span>Right of subtitle (e.g. CGPA)</span>
+          <input class="f-rsub" type="text" /></label>
+      </div>
+    </div>
+  </template>
+
+  <template id="inlineListTpl">
+    <div class="form-grid">
+      <label class="col-3">
+        <span>Heading</span>
+        <input class="f-title" type="text" placeholder="LANGUAGES" />
+      </label>
+    </div>
+    <div class="row-head sub">
+      <strong>Items</strong>
+      <button class="add-row btn small">+ Add Item</button>
+    </div>
+    <div class="rows-list"></div>
+  </template>
+
+  <template id="inlineItemTpl">
+    <div class="grid-row two">
+      <input class="f-bold" type="text" placeholder="Bengali" />
+      <input class="f-rest" type="text" placeholder=" (Native)" />
+      <div class="row-tools">
+        <button class="iconbtn move-up" title="Up">▲</button>
+        <button class="iconbtn move-down" title="Down">▼</button>
+        <button class="iconbtn danger remove" title="Remove">✕</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="referenceTpl">
+    <div class="form-grid">
+      <label class="col-3">
+        <span>Heading</span>
+        <input class="f-title" type="text" placeholder="REFERENCE" />
+      </label>
+    </div>
+    <div class="row-head sub">
+      <strong>References</strong>
+      <button class="add-row btn small">+ Add Reference</button>
+    </div>
+    <div class="rows-list"></div>
+  </template>
+
+  <template id="refItemTpl">
+    <div class="entry-card">
+      <header class="entry-head">
+        <strong class="entry-title">Reference</strong>
+        <div class="row-tools">
+          <button class="iconbtn move-up" title="Up">▲</button>
+          <button class="iconbtn move-down" title="Down">▼</button>
+          <button class="iconbtn danger remove" title="Remove">✕</button>
+        </div>
+      </header>
+      <div class="form-grid">
+        <label class="col-2"><span>Name (bold)</span>
+          <input class="f-ref-name" type="text" /></label>
+        <label><span>Trailing text</span>
+          <input class="f-rest" type="text" placeholder=" — Assistant Professor, …" /></label>
+        <label class="col-3"><span>Details</span>
+          <input class="f-details" type="text" placeholder="Cell: …  |  Email: …" /></label>
+      </div>
+    </div>
+  </template>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

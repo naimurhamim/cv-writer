@@ -1,0 +1,30 @@
+# --- User data (private) ---
+# These contain the user's actual CV content, photo, signature, and exports.
+# A fresh clone will auto-generate /data on first run.
+/data/
+/output/
+
+# --- Build artifacts ---
+build/
+dist/
+build-venv/
+.buildenv/
+*.spec
+exe_output.txt
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Kiro AI (optional - keep if you want to share the AI workflow files) ---
+.kiro/
