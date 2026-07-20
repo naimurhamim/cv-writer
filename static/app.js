@@ -43,6 +43,29 @@ const NEW_SECTION_DEFAULTS = {
   reference: () => ({ type: "reference", title: "REFERENCE", items: [{ name: "", rest: "", details: "" }] }),
 };
 
+// ============================== VISIBILITY TOGGLE ==============================
+// Returns a <label class="vis-toggle"> element bound to obj.visible.
+// Unchecked items get a "hidden-item" class on cardEl for visual feedback.
+function makeVisToggle(obj, cardEl) {
+  obj.visible ??= true;
+  const label = document.createElement("label");
+  label.className = "vis-toggle";
+  label.title = "Include in export";
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.checked = obj.visible !== false;
+  cb.addEventListener("change", () => {
+    obj.visible = cb.checked;
+    cardEl.classList.toggle("hidden-item", !cb.checked);
+  });
+  label.appendChild(cb);
+  const span = document.createElement("span");
+  span.textContent = "Show";
+  label.appendChild(span);
+  cardEl.classList.toggle("hidden-item", !cb.checked);
+  return label;
+}
+
 // ============================== HEADER =============================
 function renderHeader() {
   const h = state.header || (state.header = {});
@@ -102,6 +125,10 @@ function buildSectionCard(sec, index) {
   body.appendChild(buildSectionBody(sec, () => {
     titleEl.textContent = (sec.title || "").trim() || "(no heading)";
   }));
+
+  // Section-level visibility toggle (hides the whole section from export)
+  const tools = card.querySelector(".card-tools");
+  tools.insertBefore(makeVisToggle(sec, card), tools.firstChild);
 
   // Tools
   card.querySelector(".remove").addEventListener("click", () => {
@@ -186,6 +213,8 @@ function buildSkillsSection(sec, onTitleChange) {
       row.content = f(".f-content").value;
     };
     $$("input", el).forEach(x => x.addEventListener("input", sync));
+    const tools = el.querySelector(".row-tools");
+    if (tools) el.insertBefore(makeVisToggle(row, el), tools);
     el.querySelector(".remove").addEventListener("click", () => {
       sec.rows.splice(i, 1); renderRows();
     });
@@ -242,6 +271,7 @@ function buildEntriesSection(sec, onTitleChange) {
       el.querySelector(".entry-title").textContent = ent.name?.trim() || `Entry ${i + 1}`;
     };
     $$("input, textarea", el).forEach(x => x.addEventListener("input", sync));
+    el.querySelector(".entry-head").appendChild(makeVisToggle(ent, el));
     el.querySelector(".remove").addEventListener("click", () => {
       sec.entries.splice(i, 1); renderEntries();
     });
@@ -303,6 +333,7 @@ function buildBulletListSection(sec, onTitleChange) {
       el.querySelector(".entry-title").textContent = it.title?.trim() || `Item ${i + 1}`;
     };
     $$("input", el).forEach(x => x.addEventListener("input", sync));
+    el.querySelector(".entry-head").appendChild(makeVisToggle(it, el));
     el.querySelector(".remove").addEventListener("click", () => {
       sec.items.splice(i, 1); renderItems();
     });
@@ -353,6 +384,7 @@ function buildEducationSection(sec, onTitleChange) {
       el.querySelector(".entry-title").textContent = ent.name?.trim() || `Entry ${i + 1}`;
     };
     $$("input", el).forEach(x => x.addEventListener("input", sync));
+    el.querySelector(".entry-head").appendChild(makeVisToggle(ent, el));
     el.querySelector(".remove").addEventListener("click", () => {
       sec.entries.splice(i, 1); renderEntries();
     });
@@ -397,6 +429,9 @@ function buildInlineListSection(sec, onTitleChange) {
       it.rest = f(".f-rest").value;
     };
     $$("input", el).forEach(x => x.addEventListener("input", sync));
+    // Insert vis toggle before the row-tools div
+    const tools = el.querySelector(".row-tools");
+    if (tools) el.insertBefore(makeVisToggle(it, el), tools);
     el.querySelector(".remove").addEventListener("click", () => {
       sec.items.splice(i, 1); renderItems();
     });
@@ -450,6 +485,7 @@ function buildReferenceSection(sec, onTitleChange) {
       el.querySelector(".entry-title").textContent = it.name?.trim() || `Reference ${i + 1}`;
     };
     $$("input", el).forEach(x => x.addEventListener("input", sync));
+    el.querySelector(".entry-head").appendChild(makeVisToggle(it, el));
     el.querySelector(".remove").addEventListener("click", () => {
       sec.items.splice(i, 1); renderItems();
     });

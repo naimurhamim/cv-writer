@@ -240,6 +240,8 @@ def _render_text(doc: Document, sec: dict) -> None:
 
 def _render_skills(doc: Document, sec: dict) -> None:
     for row in sec.get("rows", []):
+        if row.get("visible") is False:
+            continue
         label = (row.get("label") or "").strip()
         content = (row.get("content") or "").strip()
         if not (label or content):
@@ -255,6 +257,8 @@ def _render_skills(doc: Document, sec: dict) -> None:
 def _render_entries(doc: Document, sec: dict) -> None:
     """Projects-style: bullet w/ bold name, italic meta line, sub-bullets."""
     for ent in sec.get("entries", []):
+        if ent.get("visible") is False:
+            continue
         p = doc.add_paragraph(style="List Bullet")
         p.paragraph_format.space_before = Pt(4)
         p.paragraph_format.space_after = Pt(0)
@@ -296,6 +300,8 @@ def _render_entries(doc: Document, sec: dict) -> None:
 def _render_bullet_list(doc: Document, sec: dict) -> None:
     """Certifications-style: '• Title, meta  (verify Link)'."""
     for it in sec.get("items", []):
+        if it.get("visible") is False:
+            continue
         title = (it.get("title") or "").strip()
         meta = (it.get("meta") or "").strip()
         link = (it.get("link") or "").strip()
@@ -355,7 +361,8 @@ def _add_hyperlink_in_paragraph(p, doc, url: str, label: str,
 
 def _render_education(doc: Document, sec: dict) -> None:
     """Old-style numbered education with Institute / Passing Year / Result labels."""
-    for i, ent in enumerate(sec.get("entries", []), start=1):
+    visible_entries = [e for e in sec.get("entries", []) if e.get("visible") is not False]
+    for i, ent in enumerate(visible_entries, start=1):
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(4)
         p.paragraph_format.space_after = Pt(2)
@@ -388,6 +395,8 @@ def _render_education(doc: Document, sec: dict) -> None:
 def _render_inline_list(doc: Document, sec: dict) -> None:
     """Languages-style: '• Bengali – Native'."""
     for it in sec.get("items", []):
+        if it.get("visible") is False:
+            continue
         bold = (it.get("bold") or "").strip()
         rest = (it.get("rest") or "").strip()
         if not (bold or rest):
@@ -404,15 +413,16 @@ def _render_inline_list(doc: Document, sec: dict) -> None:
 
 def _render_reference(doc: Document, sec: dict, *, heading_text: str) -> str:
     """Render references and return the actual heading text used (e.g. 'REFERENCE (2)')."""
-    items = sec.get("items") or []
-    if not items:
+    all_items = sec.get("items") or []
+    if not all_items:
         legacy = {"name": sec.get("name", ""), "rest": sec.get("rest", ""),
                   "details": sec.get("details", "")}
         if any(legacy.values()):
-            items = [legacy]
+            all_items = [legacy]
 
-    # Heading already added by caller, but we want to suffix the count:
-    # Strip any existing "(n)" first
+    # Only count and render visible items
+    items = [r for r in all_items if r.get("visible") is not False]
+
     base = heading_text.strip()
     while base.endswith(")") and "(" in base:
         base = base[:base.rfind("(")].strip()
@@ -456,17 +466,18 @@ def _render_section(doc: Document, sec: dict) -> None:
     # then patch the heading. Simplest way: render heading first, then if it's
     # a reference section, edit the heading's text after we know the count.
     if kind == "reference":
-        # Pre-compute count for the heading
-        items = sec.get("items") or []
-        if not items:
+        # Pre-compute count (only visible items) for the heading
+        all_items = sec.get("items") or []
+        if not all_items:
             legacy = {"name": sec.get("name", ""), "rest": sec.get("rest", ""),
                       "details": sec.get("details", "")}
             if any(legacy.values()):
-                items = [legacy]
+                all_items = [legacy]
+        visible_items = [r for r in all_items if r.get("visible") is not False]
         base = title
         while base.endswith(")") and "(" in base:
             base = base[:base.rfind("(")].strip()
-        full_title = f"{base} ({len(items)})" if items else base
+        full_title = f"{base} ({len(visible_items)})" if visible_items else base
         if full_title:
             _heading(doc, full_title)
         _render_reference(doc, sec, heading_text=title)
@@ -533,6 +544,8 @@ def build_cv2(template_path: str, output_docx: str, data: dict,
     _add_contact_block(doc, data, assets_path)
 
     for sec in data.get("sections", []) or []:
+        if sec.get("visible") is False:
+            continue
         _render_section(doc, sec)
 
     _add_declaration_and_signature(doc, data, assets_path)

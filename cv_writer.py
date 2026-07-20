@@ -433,6 +433,10 @@ def build_cv(template_path: str, output_docx: str, data: dict) -> str:
 
     # ---- Sections ----
     for sec in data.get("sections", []):
+        # Section-level visibility: skip the whole section if visible==False
+        if sec.get("visible") is False:
+            continue
+
         kind = sec.get("type")
         title = sec.get("title", "").strip()
         if title:
@@ -445,11 +449,15 @@ def build_cv(template_path: str, output_docx: str, data: dict) -> str:
 
         elif kind == "skills":
             for row in sec.get("rows", []):
+                if row.get("visible") is False:
+                    continue
                 paragraphs.append(_p_skill(row.get("label", ""),
                                            row.get("content", "")))
 
         elif kind == "entries":
             for ent in sec.get("entries", []):
+                if ent.get("visible") is False:
+                    continue
                 paragraphs.append(_p_entry_title(
                     doc, ent.get("name", ""), ent.get("duration", ""),
                     link=ent.get("link") or None,
@@ -468,12 +476,14 @@ def build_cv(template_path: str, output_docx: str, data: dict) -> str:
 
         elif kind == "bullet_list":
             for it in sec.get("items", []):
+                if it.get("visible") is False:
+                    continue
                 paragraphs.append(_p_cert(doc, it.get("title", ""),
                                           it.get("meta", ""),
                                           it.get("link") or None))
 
         elif kind == "education":
-            entries = sec.get("entries", [])
+            entries = [e for e in sec.get("entries", []) if e.get("visible") is not False]
             for i, ent in enumerate(entries):
                 paragraphs.append(_p_entry_title(
                     doc, ent.get("name", ""), ent.get("right", ""),
@@ -487,30 +497,30 @@ def build_cv(template_path: str, output_docx: str, data: dict) -> str:
                     paragraphs.append(_p_blank())
 
         elif kind == "inline_list":
-            items = sec.get("items") or []
+            items = [it for it in (sec.get("items") or []) if it.get("visible") is not False]
             if items:
                 paragraphs.append(_p_inline_list(items))
 
         elif kind == "reference":
-            # New schema: sec["items"] = [{name, rest, details}, ...]
-            # Backward compat: if only flat name/rest/details fields exist,
-            # treat them as a single-item list.
-            items = sec.get("items")
-            if not items:
+            raw_items = sec.get("items")
+            if not raw_items:
                 legacy = {
                     "name": sec.get("name", ""),
                     "rest": sec.get("rest", ""),
                     "details": sec.get("details", ""),
                 }
                 if any((legacy["name"], legacy["rest"], legacy["details"])):
-                    items = [legacy]
+                    raw_items = [legacy]
                 else:
-                    items = []
-            for i, ref in enumerate(items):
+                    raw_items = []
+            items = [r for r in raw_items if r.get("visible") is not False]
+            first_ref = True
+            for ref in items:
                 paragraphs.append(_p_reference_name(
                     doc, ref.get("name", ""), ref.get("rest", ""),
-                    first=(i == 0),
+                    first=first_ref,
                 ))
+                first_ref = False
                 details = (ref.get("details") or "").strip()
                 if details:
                     paragraphs.append(_p_reference_details(details))
